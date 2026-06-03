@@ -29,12 +29,16 @@ function buildBoard() {
       input.className = "tile";
       input.maxLength = 1;
       input.dataset.state = "0";
+      input.dataset.lastValue = "";
       input.dataset.row = String(r);
       input.dataset.col = String(c);
 
       input.addEventListener("input", () => {
+        const previousValue = input.dataset.lastValue || "";
         input.value = input.value.replace(/[^a-z]/gi, "").toLowerCase();
+        if (input.value !== previousValue) input.dataset.state = "0";
         if (!input.value) input.dataset.state = "0";
+        input.dataset.lastValue = input.value;
         if (input.value) syncGreenStatusByColumnLetter(r, c);
         refreshBoardUI();
         if (input.value) {
@@ -51,6 +55,7 @@ function buildBoard() {
           event.preventDefault();
         }
         input.dataset.state = "0";
+        input.dataset.lastValue = "";
 
         focusByOffset(r, c, -1);
         refreshBoardUI();
@@ -304,6 +309,7 @@ clearBtn.addEventListener("click", () => {
   boardEl.querySelectorAll(".tile").forEach((tile) => {
     tile.value = "";
     tile.dataset.state = "0";
+    tile.dataset.lastValue = "";
     tile.classList.remove("invalid");
   });
   refreshBoardUI();
