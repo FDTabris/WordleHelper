@@ -50,6 +50,7 @@ function buildBoard() {
           input.value = "";
           event.preventDefault();
         }
+        input.dataset.state = "0";
 
         focusByOffset(r, c, -1);
         refreshBoardUI();
