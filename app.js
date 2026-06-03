@@ -29,15 +29,21 @@ function buildBoard() {
       input.className = "tile";
       input.maxLength = 1;
       input.dataset.state = "0";
+      input.dataset.lastValue = "";
       input.dataset.row = String(r);
       input.dataset.col = String(c);
 
       input.addEventListener("input", () => {
+        const previousValue = input.dataset.lastValue || "";
         input.value = input.value.replace(/[^a-z]/gi, "").toLowerCase();
+        if (input.value !== previousValue) input.dataset.state = "0";
+        if (!input.value) input.dataset.state = "0";
+        input.dataset.lastValue = input.value;
+        if (input.value) syncGreenStatusByColumnLetter(r, c);
+        refreshBoardUI();
         if (input.value) {
           focusByOffset(r, c, 1);
         }
-        refreshBoardUI();
         validateBoard();
       });
 
@@ -48,6 +54,8 @@ function buildBoard() {
           input.value = "";
           event.preventDefault();
         }
+        input.dataset.state = "0";
+        input.dataset.lastValue = "";
 
         focusByOffset(r, c, -1);
         refreshBoardUI();
@@ -55,7 +63,9 @@ function buildBoard() {
       });
 
       input.addEventListener("click", () => {
+        if (!input.value) return;
         input.dataset.state = String((Number(input.dataset.state) + 1) % 3);
+        syncGreenStatusByColumnLetter(r, c, Number(input.dataset.state));
         validateBoard();
       });
 
@@ -74,19 +84,27 @@ function isRowComplete(r) {
   return true;
 }
 
+function rowHasInput(r) {
+  for (let c = 0; c < COLS; c += 1) {
+    const tile = getCell(r, c);
+    if (tile.value) return true;
+  }
+  return false;
+}
+
+function isRowUnlocked(r) {
+  return r === 0 || isRowComplete(r - 1) || rowHasInput(r);
+}
+
 function refreshBoardUI() {
   for (let r = 0; r < ROWS; r += 1) {
     const rowEl = boardEl.querySelector(`.row[data-row='${r}']`);
-    const unlocked = r === 0 || isRowComplete(r - 1);
+    const unlocked = isRowUnlocked(r);
     rowEl.classList.toggle("locked", !unlocked);
 
     for (let c = 0; c < COLS; c += 1) {
       const tile = getCell(r, c);
       tile.disabled = !unlocked;
-      if (!unlocked) {
-        tile.value = "";
-        tile.dataset.state = "0";
-      }
     }
   }
 }
@@ -101,6 +119,32 @@ function focusByOffset(r, c, offset) {
   if (target && !target.disabled) target.focus();
 }
 
+function syncGreenStatusByColumnLetter(row, col, nextState) {
+  const source = getCell(row, col);
+  if (!source || !source.value) return;
+
+  const letter = source.value.toLowerCase();
+  const matches = [];
+  for (let r = 0; r < ROWS; r += 1) {
+    if (!isRowUnlocked(r)) continue;
+    const tile = getCell(r, col);
+    if (tile && tile.value && tile.value.toLowerCase() === letter) {
+      matches.push(tile);
+    }
+  }
+
+  if (!matches.length) return;
+
+  const shouldPropagateGreen = nextState === 2;
+  const shouldAdoptExistingGreen =
+    typeof nextState !== "number" && matches.some((tile) => tile.dataset.state === "2");
+  if (!shouldPropagateGreen && !shouldAdoptExistingGreen) return;
+
+  matches.forEach((tile) => {
+    tile.dataset.state = "2";
+  });
+}
+
 function getCell(r, c) {
   return boardEl.querySelector(`.tile[data-row='${r}'][data-col='${c}']`);
 }
@@ -108,6 +152,7 @@ function getCell(r, c) {
 function getRows() {
   const rows = [];
   for (let r = 0; r < ROWS; r += 1) {
+    if (!isRowUnlocked(r)) continue;
     const letters = [];
     const states = [];
     for (let c = 0; c < COLS; c += 1) {
@@ -157,6 +202,7 @@ function findInvalidTiles() {
   };
 
   for (let r = 0; r < ROWS; r += 1) {
+    if (!isRowUnlocked(r)) continue;
     const rowTiles = [];
     for (let c = 0; c < COLS; c += 1) {
       const cell = getCell(r, c);
@@ -263,6 +309,7 @@ clearBtn.addEventListener("click", () => {
   boardEl.querySelectorAll(".tile").forEach((tile) => {
     tile.value = "";
     tile.dataset.state = "0";
+    tile.dataset.lastValue = "";
     tile.classList.remove("invalid");
   });
   refreshBoardUI();
