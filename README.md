@@ -5,7 +5,7 @@ A simple single-page app that helps you decide your next Wordle guess without fo
 ## Features
 - 6x5 board UI inspired by Wordle input workflow.
 - Enter letters directly and click filled tiles to cycle state: gray → yellow → green.
-- Identical letters in the same column across rows keep their state synced automatically.
+- Identical letters in the same column across rows auto-sync when marked green.
 - Request help gradually:
   - show remaining candidate count,
   - show one random candidate,

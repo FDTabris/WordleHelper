@@ -35,7 +35,7 @@ function buildBoard() {
       input.addEventListener("input", () => {
         input.value = input.value.replace(/[^a-z]/gi, "").toLowerCase();
         if (!input.value) input.dataset.state = "0";
-        if (input.value) syncStatusByColumnLetter(r, c);
+        if (input.value) syncGreenStatusByColumnLetter(r, c);
         refreshBoardUI();
         if (input.value) {
           focusByOffset(r, c, 1);
@@ -59,7 +59,7 @@ function buildBoard() {
       input.addEventListener("click", () => {
         if (!input.value) return;
         input.dataset.state = String((Number(input.dataset.state) + 1) % 3);
-        syncStatusByColumnLetter(r, c, Number(input.dataset.state));
+        syncGreenStatusByColumnLetter(r, c, Number(input.dataset.state));
         validateBoard();
       });
 
@@ -105,7 +105,7 @@ function focusByOffset(r, c, offset) {
   if (target && !target.disabled) target.focus();
 }
 
-function syncStatusByColumnLetter(row, col, preferredState) {
+function syncGreenStatusByColumnLetter(row, col, nextState) {
   const source = getCell(row, col);
   if (!source || !source.value) return;
 
@@ -120,13 +120,13 @@ function syncStatusByColumnLetter(row, col, preferredState) {
 
   if (!matches.length) return;
 
-  const syncedState =
-    typeof preferredState === "number"
-      ? preferredState
-      : Number(matches.find((tile) => tile !== source)?.dataset.state ?? source.dataset.state);
+  const shouldPropagateGreen = nextState === 2;
+  const shouldAdoptExistingGreen =
+    typeof nextState !== "number" && matches.some((tile) => tile.dataset.state === "2");
+  if (!shouldPropagateGreen && !shouldAdoptExistingGreen) return;
 
   matches.forEach((tile) => {
-    tile.dataset.state = String(syncedState);
+    tile.dataset.state = "2";
   });
 }
 
