@@ -79,8 +79,16 @@ function isRowComplete(r) {
   return true;
 }
 
+function rowHasInput(r) {
+  for (let c = 0; c < COLS; c += 1) {
+    const tile = getCell(r, c);
+    if (tile.value) return true;
+  }
+  return false;
+}
+
 function isRowUnlocked(r) {
-  return r === 0 || isRowComplete(r - 1);
+  return r === 0 || isRowComplete(r - 1) || rowHasInput(r);
 }
 
 function refreshBoardUI() {
