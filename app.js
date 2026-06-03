@@ -79,19 +79,19 @@ function isRowComplete(r) {
   return true;
 }
 
+function isRowUnlocked(r) {
+  return r === 0 || isRowComplete(r - 1);
+}
+
 function refreshBoardUI() {
   for (let r = 0; r < ROWS; r += 1) {
     const rowEl = boardEl.querySelector(`.row[data-row='${r}']`);
-    const unlocked = r === 0 || isRowComplete(r - 1);
+    const unlocked = isRowUnlocked(r);
     rowEl.classList.toggle("locked", !unlocked);
 
     for (let c = 0; c < COLS; c += 1) {
       const tile = getCell(r, c);
       tile.disabled = !unlocked;
-      if (!unlocked) {
-        tile.value = "";
-        tile.dataset.state = "0";
-      }
     }
   }
 }
@@ -113,6 +113,7 @@ function syncGreenStatusByColumnLetter(row, col, nextState) {
   const letter = source.value.toLowerCase();
   const matches = [];
   for (let r = 0; r < ROWS; r += 1) {
+    if (!isRowUnlocked(r)) continue;
     const tile = getCell(r, col);
     if (tile && tile.value && tile.value.toLowerCase() === letter) {
       matches.push(tile);
@@ -138,6 +139,7 @@ function getCell(r, c) {
 function getRows() {
   const rows = [];
   for (let r = 0; r < ROWS; r += 1) {
+    if (!isRowUnlocked(r)) continue;
     const letters = [];
     const states = [];
     for (let c = 0; c < COLS; c += 1) {
@@ -187,6 +189,7 @@ function findInvalidTiles() {
   };
 
   for (let r = 0; r < ROWS; r += 1) {
+    if (!isRowUnlocked(r)) continue;
     const rowTiles = [];
     for (let c = 0; c < COLS; c += 1) {
       const cell = getCell(r, c);
